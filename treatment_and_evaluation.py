@@ -143,10 +143,10 @@ def treat_data(file, nan = -1, save=False, name=None, re=True, seed=7, test_size
     treated_database = treated_database.fillna(nan)
 
     # separate ADHD diagnosis as a target feature
-    ADHD = treated_database['ADHD']
+    ADHD = treated_database['TDAH']
     if save:
         treated_database.to_csv(name)
-    treated_database = treated_database.drop('ADHD', axis=1)
+    treated_database = treated_database.drop('TDAH', axis=1)
 
 
     if not re:
@@ -201,7 +201,7 @@ def evaluate_model(data, nan, model_str, classification_str, save=False, OHE= Tr
 
     returns the interpretations ascell as the model, test, predictions and target values
     '''
-    ADHD = data["ADHD"]
+    ADHD = data["TDAH"]
 
     # TODO substituir por teste por validação
     train, test, trainADHD, testADHD = treat_data(data, nan, save=save,seed=seed, bin = bin)
@@ -257,16 +257,16 @@ def bootstrap(predictions, testADHD, n_iterations=100, nan=0, OHE=True):
 
 
 # Roda a avaliação 
-def evaluate_models(treated_data, untreated_data, model = 'EBM', save=False, name=None, binarize=False, n_iterations=500, printBoxPlot=True):
+def evaluate_models(treated_data, model = 'EBM', save=False, name=None, binarize=False, n_iterations=500, printBoxPlot=True):
     # model -> dummie #TODO adicionar a implementação p/ outro models
 
-    ADHD = treated_data["ADHD"]
+    ADHD = treated_data["TDAH"]
     if binarize== True:
         copy_treated_data = binarize_values(treated_data).copy()
-        copy_untreated_data = binarize_values(untreated_data).copy()
+
     else:
         copy_treated_data = treated_data.copy()
-        copy_untreated_data = untreated_data.copy()
+
 
     
 
@@ -281,11 +281,7 @@ def evaluate_models(treated_data, untreated_data, model = 'EBM', save=False, nam
     
     print('-----------------------------------------------------------------------')
 
-    ebm_global2, ebm_local2, ebm2, test2, predictions2, testADHD2 = evaluate_model(copy_untreated_data.fillna(-1), -1, model, ' com -1 como Nan e sem OHE ',save=False, OHE=False, bin = binarize, name = name)
-    if bootstrap:
-        stats2 = bootstrap(predictions2, testADHD2, n_iterations, nan=-1, OHE = False)
-    print('-----------------------------------------------------------------------')
-
+ 
     if False:
         print("Boxplot entalhado da métrica F1")
         df = pd.DataFrame([stats0, stats1, stats2]).transpose()
@@ -295,5 +291,4 @@ def evaluate_models(treated_data, untreated_data, model = 'EBM', save=False, nam
         ax.boxplot(df, notch = True, labels=['Na = 0', 'Na=-1', 'Na=-1 Sem OHE'])
     return  [ebm_global0, ebm_local0, ebm0, test0, stats0, [testADHD0.to_numpy(), predictions0]],\
             [ebm_global1, ebm_local1, ebm1, test1, stats1, [testADHD1.to_numpy(), predictions1]],\
-            [ebm_global2, ebm_local2, ebm2, test2, stats2, [testADHD2.to_numpy(), predictions2]]
-
+          

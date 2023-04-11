@@ -35,12 +35,12 @@ def OHEDatabase(column, database, debug=False):
     # check if all dummie columns (categorical data) are in database
     if debug:
         dummies_columns = dummies.columns.values
-        print("column continua da base da data:" +
+        print("column remains in the database: " +
             str(column in databaseCpy.columns)
         )
-        #print(databaseCpy[[column, *dummies_columns]])
+        # print(databaseCpy[[column, *dummies_columns]])
         novas_columns = databaseCpy.columns.values
-        print("todas as columns foram adicionadas: " + str(all(item in novas_columns for item in dummies_columns)))
+        print("All columns have been added: " + str(all(item in novas_columns for item in dummies_columns)))
     return databaseCpy
 
 def treat_data(file, nan = -1, save=False, name=None, re=True, seed=7, test_size = 0.33, bin = False):
@@ -140,7 +140,7 @@ def evaluate_model(data, nan, model_str, classification_str, target="TDAH", save
     model.fit(train, trainADHD)
     predictions = model.predict(test)
 
-    print(model_str + classification_str + 'são:')
+    print(model_str + classification_str + 'are:')
     
     # Calcular métricas Métricas 
     # TODO, check binary flag e calcular especificidade
@@ -154,10 +154,10 @@ def evaluate_model(data, nan, model_str, classification_str, target="TDAH", save
     
     # TODO, melhorar tabelinha
     accuracy = accuracy_score(testADHD, predictions)
-    print("Acurácia: %.2f" % (accuracy))
-    print("Suporte: positivo - %d, negativo - %d" % (Suport[1], Suport[0]))
-    print('PPV (precision) | Sensibilidade(Recall) |  Especificidade   | F1')
-    print("%.2f            |          %.2f         |        %.2f       | %.2f" %(precision[1], recall[1], recall[0], Fscore[1]))
+    print("Accuracy: %.2f" % (accuracy))
+    print("Support: positive - %d, negative - %d" % (Suport[1], Suport[0]))
+    print('PPV (Precision) | Sensibilidade (Recall) |  Especificidade (Specificity)  | F1')
+    print("      %.2f      |          %.2f          |              %.2f              | %.2f" %(precision[1], recall[1], recall[0], Fscore[1]))
     
 
     model_global = model.explain_global()
@@ -198,12 +198,12 @@ def evaluate_models(treated_data,target="TDAH", model = 'EBM', save=False, name=
 
     
 
-    ebm_global0, ebm_local0, ebm0, test0, predictions0, testADHD0 = evaluate_model(copy_treated_data, 0, model, ' com 0 como Nan ', save=save, bin= binarize, name = name)
+    ebm_global0, ebm_local0, ebm0, test0, predictions0, testADHD0 = evaluate_model(copy_treated_data, 0, model, ' with 0 as Nan ', save=save, bin= binarize, name = name)
     if bootstrap:
         stats0 = bootstrap(predictions0, testADHD0, n_iterations, nan=0, OHE = True)
     print('-----------------------------------------------------------------------')
 
-    ebm_global1, ebm_local1, ebm1, test1, predictions1, testADHD1 = evaluate_model(copy_treated_data, -1, model, ' com -1 como Nan ',save=save, bin = binarize, name = name)
+    ebm_global1, ebm_local1, ebm1, test1, predictions1, testADHD1 = evaluate_model(copy_treated_data, -1, model, ' with -1 as Nan ',save=save, bin = binarize, name = name)
     if bootstrap:
         stats1 = bootstrap(predictions1, testADHD1, n_iterations, nan=-1, OHE = True)
     

@@ -21,12 +21,12 @@ def select_most_important_atributes(no_ksads_binarized, standart_deviation=2):
     prediction_and_contribution = no_ksads_binarized[2].predict_and_contrib(no_ksads_binarized[3])
 
 
-    df_interpretations = pd.DataFrame(prediction_and_contribution[1], columns=no_ksads_binarized[2].feature_names)
+    df_interpretations = pd.DataFrame(prediction_and_contribution[1], columns=no_ksads_binarized[1].feature_names)
 
-    columns_selection = df_interpretations.abs().mean().where(df_interpretations.abs().mean() > standart_deviation*df_interpretations.abs().std()).dropna().sort_values()
+    columns_selection = df_interpretations.abs().mean().where(df_interpretations.abs().mean() > standart_deviation*df_interpretations.abs().std()).dropna().sort_values().index
 
     # adicionar valores correspondentes às columns de intersessão
-    print(no_ksads_binarized[2])
+    # print(no_ksads_binarized[1].feature_names)
     for feature in columns_selection:
         if  ' x ' in feature:
             columns_selection.remove(feature)

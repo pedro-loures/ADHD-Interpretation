@@ -1,3 +1,5 @@
+import static_defines as sd
+
 
 from random import randint
 import pandas as pd
@@ -17,81 +19,7 @@ from sklearn.model_selection import train_test_split
 from interpret.glassbox import ExplainableBoostingClassifier
 from interpret import show
 
-#################### DATA TYPES ###################################
 
-COMMON_FEATURE_NAMES = ["ASRS",        # Adult Self Report Scale
-                        "BDI",          # Inventário de Depressao de Beck
-                        "CARS",         # Child Autism Rating Scale
-                        "CBCL",         # Child Behavior Checklist
-                        "CCEB",         # Critério de Classificação Econômica Brasil
-                        "CPT",          # (Conners) Continuous Performance Test
-                        "Dígitos",      # teste digitos span
-                        "FDT",          # Teste Clínico dos Cinco Dígitos
-                        "gravidez",     # info da gravidez
-                        "IDATE",        # Inventário de Ansiedade Traço-Estado
-                        "IGT",          # Iowa Gambling Task
-                        "IRS",          # Interaction Rating Scale
-                        "KSADS",        # Kids Schedule for Affective Disorders and Schizophrenia for School Age Children
-                        "QEPD",         # 
-                        "QEDP",         # Questionário de Estilos e Dimenções Parentais
-                        "QSD",          # Questionário de situações Domésticas 
-                        "Raven",        # teste de inteligencia raven
-                        "SNAP.prof",    #
-                        "SNAP",         # Swanson, Nolan, and Pelham rating scale
-                        "TConduta", 
-                        "TDE",          # Teste de Desempenho Escolar
-                        "TEA.DSM5",     # Transtorno do Espectro do Autismo - Manual estatístico de diagnóstico de Transtornos Mentais 5a. Edição 
-                        "Telomere",     # Telômero (cromossomo)
-                        "TD.auc"]       # remover
-
-COMMORBITIES = ["Enurese", "Encoprese", "TOD", "TC", "Pânico", "TAS", "Fobia.Social", "Ago.FE", "TAG", "TOC", "Tiques", "Depressão", "Mania", "Psicose","TEPT", "Anorexia", "Bulimia", "Fumo", "Alcool", "TEA"]
-
-FAMILY_DATA = ["Mora.Com.Quem", "Numero.Parceiros.Mãe", "Numero.Parceiros.Pai", "Religiao", "Estado.civil", "Escolaridade", "Pai.biologico", "Pai.biologico", "gravidez.planejada"]
-
-SOCIAL_DATA = ["Religiao", "Tipo_escola", "Tipo.escola", "CCEB"]
-
-INFORMANT = ["Informante", "informante"]
-
-LONG_QUESTIONAIRES = ["raven", "Raven", "digitos", "Dígitos", "FDT", "CPT", "IGT", "Vocabulário.Edição.WISC" ]
-
-NOT_CLEAR = ["CBCL_113", "CBCL.doença", "ASRS.mãe.prejuízo.funcional", "gravidez.preferencia.sexo", ".T.m." ]
-
-EXCLUDE = [*INFORMANT, *NOT_CLEAR, ".antes.", "TDE", "CPT", "DSM5", "estado", "traço", "IRS", "TConduta", "Telomere", "anamnese.preenchida.por", "Check", "TDAH.subtipo", "Origem", "Instituição", "Data_aplicação", "Idade_anos", "Anamnese.preenchida.por", "TD.auc" ]
-
-CATEGORICAL = ["Medicação.Atual", "Origem", "Instituição", "TDAH.subtipo",  "Diagnóstico.relatado", "CCEB.2015_Classe"]
-
-SUMS = ["IDATE.mãe.Estado", "IDATE.mãe.Traço", "IDATE.pai.Estado", "IDATE.pai.Traço", "CBCL_Other", "COMPETÊNCIA.SOCIAL", "TotalScore", "total", "Classification", "Raven.Z", "CBCL_TEA_DOI:10.1177/1362361312448855", "Vocabulário.WISC.EP", "soma", "Soma", "QEPD", "Total Score", "sintoma", "T score", "TScore", "T Score", "SOMA"]
-
-CBCL_ORDINAL = ["CBCL.esporte." , "CBCL.atividades." , "CBCL.organização." , "CBCL.tarefas." , "CBCL.interação." , "CBCL.desempenho." , "CBCL.amigos"]
-
-SNAP_ORDINAL = ["SNAP." + str(i) for i in list(range(1,25))]
-
-FEATURES_ORDINAL = ["idade_meses", "sono.em.horas", "numero.de.irmaos", 'comprimento.nascimento.cm']
-
-QUESTIONAIRES_ORDINAL = ["ASRS.mãe", "ASRS.pai", "BDI.mãe", "BDI.pai", *CBCL_ORDINAL, *SNAP_ORDINAL, "IRS" ]
-
-ORDINALS = [*FEATURES_ORDINAL, *QUESTIONAIRES_ORDINAL]
-
-MONTH_COLUMN = "Data_aplicação"
-
-SPECIAL_TREATMENT =  ["TEA DSM5 A",
-                        "TEA DSM5 B"
-                        ]
-
-DATES = ['Data_aplicação', 'Data_nascimento']
-
-MISSING_VALUES = [1111, "#VALOR", "#REF!", "nan"]
-
-################# PATHS ######################
-
-DATAPATH = "G:\\Drives compartilhados\\MED-DCC\\Outros_Projetos\\TDAH\\"
-NITIDA = pd.read_excel(DATAPATH + 'nitida24dez2020_preprocessed.xlsx', na_values=MISSING_VALUES)
-
-CSV = "results\\analisys\\"
-RESULTS = "results\\"
-TREATED = RESULTS + "treated\\"
-
-################# FUNCOES #######################
 
 def OHEDatabase(column, database, debug=False):
     '''
@@ -123,15 +51,15 @@ def treat_data(file, nan = -1, save=False, name=None, re=True, seed=7, test_size
     # Name of the file in case of saving treated database (don't alter the data)
     if not name:
         if bin:
-            name = TREATED + "data_tratados_" + str(abs(nan)) + "_bin.csv"
+            name = sd.TREATED + "data_tratados_" + str(abs(nan)) + "_bin.csv"
         else:
-            name = TREATED + "data_tratados_" + str(abs(nan)) + ".csv"
+            name = sd.TREATED + "data_tratados_" + str(abs(nan)) + ".csv"
     else:
-        name = TREATED + name
+        name = sd.TREATED + name
 
     # separate wich feature is or not ordinal (don't alter the data)
     ordinals = []
-    for item in ORDINALS:
+    for item in sd.ORDINALS:
         ordinals = [*ordinals, *file.filter(regex=item).columns]
     ordinals = file.nunique().where(file.nunique() < 11).dropna().copy().index # TODO averiguar o dropna
 
@@ -195,13 +123,13 @@ def binarize_values(dataframe, drop='QSD.severidade'):
 
 
 # avalia o model de um classificador, imprime os resultados e retorna as visualizações
-def evaluate_model(data, nan, model_str, classification_str, save=False, OHE= True, seed = 7, bin = False, name = None): 
+def evaluate_model(data, nan, model_str, classification_str, target="TDAH", save=False, OHE= True, seed = 7, bin = False, name = None): 
     '''
     Evaluates the classification model and print the restults
 
     returns the interpretations ascell as the model, test, predictions and target values
     '''
-    ADHD = data["TDAH"]
+    ADHD = data[target]
 
     # TODO substituir por teste por validação
     train, test, trainADHD, testADHD = treat_data(data, nan, save=save,seed=seed, bin = bin)
@@ -257,10 +185,10 @@ def bootstrap(predictions, testADHD, n_iterations=100, nan=0, OHE=True):
 
 
 # Roda a avaliação 
-def evaluate_models(treated_data, model = 'EBM', save=False, name=None, binarize=False, n_iterations=500, printBoxPlot=True):
+def evaluate_models(treated_data,target="TDAH", model = 'EBM', save=False, name=None, binarize=False, n_iterations=500, printBoxPlot=True):
     # model -> dummie #TODO adicionar a implementação p/ outro models
 
-    ADHD = treated_data["TDAH"]
+    ADHD = treated_data[target]
     if binarize== True:
         copy_treated_data = binarize_values(treated_data).copy()
 

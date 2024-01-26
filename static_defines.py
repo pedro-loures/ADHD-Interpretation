@@ -69,6 +69,7 @@ MISSING_VALUES = [1111, "#VALOR", "#REF!", "nan"]
 
 DATAPATH = "G:\\Drives compartilhados\\MED-DCC\\Outros_Projetos\\TDAH\\"
 NITIDA = pd.read_excel(DATAPATH + 'nitida24dez2020_preprocessed.xlsx', na_values=MISSING_VALUES)
+SNAP_ADHD = pd.read_excel("D:\\OneDrive - Universidade Federal de Minas Gerais\\01_pesquisa\\TDAH\\Base de Dados Eduardo\\ADHD_SNAP.xlsx")
 TREATED_NITIDA = pd.read_csv('D:\\OneDrive - Universidade Federal de Minas Gerais\\01_pesquisa\\TDAH\\Base de Dados Eduardo\\nitida_treated.csv')
 
 CSV = "results\\analisys\\"

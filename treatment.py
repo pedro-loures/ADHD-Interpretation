@@ -1,4 +1,5 @@
 from treatment_and_evaluation import *
+from static_defines import *
 
 # Commas in numeric values
 def treat_commas():

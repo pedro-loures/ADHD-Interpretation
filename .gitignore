@@ -1,6 +1,6 @@
-# Local clinical data (Windows-style paths created by seed script)
-/G:*/
-/D:*/
+# Local clinical data (Windows-style cwd-relative trees from seed_dev_data.py)
+G\:*
+D\:*
 
 results/
 __pycache__/

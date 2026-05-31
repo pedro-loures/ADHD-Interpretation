@@ -1,61 +1,54 @@
-import json
-from dataclasses import dataclass
-from typing import List, Optional, Tuple
-
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
 import static_defines as sd
-from evaluation import (
-    bootstrap_f1,
-    compute_classification_metrics,
-    plot_pr_curve,
-    plot_roc_curve,
-    print_classification_metrics,
-)
-from interpret.glassbox import ExplainableBoostingClassifier
+
+
+from random import randint
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+plt.rcParams['figure.figsize'] = [10, 5]
+
+# Metric Evaluation
+from sklearn.metrics import f1_score
+from sklearn.metrics import precision_recall_fscore_support
+from sklearn.metrics import accuracy_score
+from sklearn.metrics import confusion_matrix
+
 from sklearn.model_selection import train_test_split
 
-
-plt.rcParams["figure.figsize"] = [10, 5]
-
-
-def _normalize_target(series: pd.Series) -> pd.Series:
-    """Ensure binary ADHD target is encoded as 0/1 (handles cached CSVs using 1/2)."""
-    normalized = series.copy()
-    unique = set(normalized.dropna().unique())
-    if unique == {1, 2}:
-        normalized = normalized - 1
-    return normalized.astype(int)
+# EBM
+from interpret.glassbox import ExplainableBoostingClassifier
+from interpret import show
 
 
-@dataclass
-class ModelEvaluationResult:
-    model_global: object
-    model_local: object
-    model: ExplainableBoostingClassifier
-    train: pd.DataFrame
-    test: pd.DataFrame
-    predictions: np.ndarray
-    y_test: pd.Series
-    y_train: pd.Series
-    metrics: object
-    roc_auc: float
-    pr_auc: float
-    bootstrap_stats: Optional[np.ndarray] = None
 
+def OHEDatabase(column, database, debug=False):
+    '''
+    apply one hot encode  to the database, 
 
-def treat_data(
-    file,
-    nan=-1,
-    save=False,
-    name=None,
-    re=True,
-    seed=7,
-    test_size=0.33,
-    bin=False,
-):
-    """Treat missing data and divide database into train and test sets."""
+    returns a copy of the database
+    '''
+    databaseCpy = database.copy()
+    dummies = pd.get_dummies(databaseCpy[column], prefix=column)
+    databaseCpy = databaseCpy.drop([column], axis=1)
+    databaseCpy = databaseCpy.join(dummies)
+
+    # check if all dummie columns (categorical data) are in database
+    if debug:
+        dummies_columns = dummies.columns.values
+        print("column remains in the database: " +
+            str(column in databaseCpy.columns)
+        )
+        # print(databaseCpy[[column, *dummies_columns]])
+        novas_columns = databaseCpy.columns.values
+        print("All columns have been added: " + str(all(item in novas_columns for item in dummies_columns)))
+    return databaseCpy
+
+def treat_data(file, nan = -1, save=False, name=None, re=True, seed=7, test_size = 0.33, bin = False):
+    '''
+    Treat missing data and divide database in test and train
+    '''
+
+    # Name of the file in case of saving treated database (don't alter the data)
     if not name:
         if bin:
             name = sd.TREATED + "data_tratados_" + str(abs(nan)) + "_bin.csv"
@@ -64,230 +57,166 @@ def treat_data(
     else:
         name = sd.TREATED + name
 
+    # separate wich feature is or not ordinal (don't alter the data)
     ordinals = []
     for item in sd.ORDINALS:
         ordinals = [*ordinals, *file.filter(regex=item).columns]
-    ordinals = file.nunique().where(file.nunique() < 11).dropna().copy().index
-    ordinals = [c for c in ordinals if c != "TDAH"]
+    ordinals = file.nunique().where(file.nunique() < 11).dropna().copy().index # TODO averiguar o dropna
 
+    # sum 1 to all ordinal values (eliminates 0, once it will be used for the missing data)
     treated_database = file.copy()
-    if nan == 0:
+    if(nan == 0): 
         for item in ordinals:
-            if item in treated_database.columns:
-                treated_database[item] += 1
+            treated_database[item] += 1
     treated_database = treated_database.fillna(nan)
 
-    adhd = _normalize_target(treated_database["TDAH"])
+    # separate ADHD diagnosis as a target feature
+    ADHD = treated_database['TDAH']
     if save:
         treated_database.to_csv(name)
-    treated_database = treated_database.drop("TDAH", axis=1)
+    treated_database = treated_database.drop('TDAH', axis=1)
+
 
     if not re:
-        return treated_database, adhd
+        return
 
-    data_train, data_test, adhd_train, adhd_test = train_test_split(
-        treated_database.astype("float64"),
-        adhd,
-        test_size=test_size,
-        random_state=seed,
-    )
-    return data_train, data_test, adhd_train, adhd_test
+    
+    # split data into train and test sets
+    data0_train, data0_test, ADHD_train, ADHD_test = train_test_split(treated_database.astype('float64'), ADHD, test_size=test_size, random_state=seed)
+
+    return data0_train, data0_test, ADHD_train, ADHD_test
 
 
-def binarize_values(dataframe, drop="QSD.severidade"):
-    """
-    Binarize Likert-style columns (scores >= 1 become present).
-    Preserves continuous columns with more than 10 unique values.
-    """
-    df = dataframe.drop(list(dataframe.filter(regex=drop)), axis=1).copy()
 
-    valor0 = df.min().where(df.min() == 0).dropna().copy()
-    valor1 = df.min().where(df.min() > 0).dropna().copy()
-    nunique_less10 = df.nunique().where(df.nunique() < 11).dropna().copy()
-    nunique_more10 = df.nunique().where(df.nunique() > 11).dropna().copy()
+def binarize_values(dataframe, drop='QSD.severidade'):
+    '''
+    receives a database and returns it with only 0, 1 values. 
+    (except for que values that should not be binarized like age etc)
+    '''
 
-    colunas1 = valor1.index.intersection(nunique_less10.index)
-    colunas0 = valor0.index.intersection(nunique_less10.index).append(colunas1)
+    df = dataframe.drop(list(dataframe.filter(regex=drop)),axis=1).copy()
+    
+    Valor0 = df.min().where(df.min() == 0).dropna().copy() # TODO Avaliar o dropna
+    Valor1 = df.min().where(df.min() > 0).dropna().copy() # TODO Avaliar o dropna
 
+
+    # separate binary questions
+    nuniqueMore2 = df.nunique().where(df.nunique() >= 3).dropna().copy() # TODO avaliar o dropna
+    # separate questionaires that should be binarized 
+    nuniqueLess10 = df.nunique().where(df.nunique() < 11).dropna().copy() # TODO avaliar o dropna
+    # separeta questions that should not be binarized 
+    nuniqueMore10 = df.nunique().where(df.nunique() > 11).dropna().copy()
+
+    colunas1 = Valor1.index.intersection(nuniqueLess10.index)
+    colunas0 = Valor0.index.intersection(nuniqueLess10.index).append(colunas1) # TODO append depois para ficar mais legível
+
+
+    # df[colunas1] = df[colunas1].where((df[colunas1] != 1 ), 0)
+    
     df[colunas1] = df[colunas1] - 1
     df[colunas0] = df[colunas0].where(((df[colunas0] < 1) | (pd.isna(df[colunas0]))), 1)
 
-    return df.drop(nunique_more10.index, axis=1)
+    
+
+    return df.drop(nuniqueMore10.index, axis=1)
 
 
-def binarization_summary(dataframe) -> dict:
-    """Summarize binarized columns for R2-C1 output."""
-    binarized = binarize_values(dataframe)
-    feature_cols = [c for c in binarized.columns if c != "TDAH"]
-    counts = {}
-    for col in feature_cols:
-        vc = binarized[col].value_counts(dropna=False).to_dict()
-        counts[col] = {str(k): int(v) for k, v in vc.items()}
-    return {
-        "n_columns_binarized": len(feature_cols),
-        "value_counts_per_column": counts,
-    }
+
+# avalia o model de um classificador, imprime os resultados e retorna as visualizações
+def evaluate_model(data, nan, model_str, classification_str, target="TDAH", save=False, OHE= True, seed = 7, bin = False, name = None): 
+    '''
+    Evaluates the classification model and print the restults
+
+    returns the interpretations ascell as the model, test, predictions and target values
+    '''
+    ADHD = data[target]
+
+    # TODO substituir por teste por validação
+    train, test, trainADHD, testADHD = treat_data(data, nan, save=save,seed=seed, bin = bin)
 
 
-def preprocessing_summary(dataframe) -> dict:
-    """Summarize dataset before imputation for R2-C1 output."""
-    feature_cols = [c for c in dataframe.columns if c != "TDAH"]
-    n_cells = dataframe[feature_cols].size
-    n_missing = int(dataframe[feature_cols].isna().sum().sum())
-    return {
-        "n_rows": int(len(dataframe)),
-        "n_features": len(feature_cols),
-        "pct_missing": round(100.0 * n_missing / n_cells, 2) if n_cells else 0.0,
-        "adhd_prevalence": round(float(dataframe["TDAH"].mean()), 4),
-    }
-
-
-def _create_model(model_str: str) -> ExplainableBoostingClassifier:
-    if model_str != "EBM":
-        raise ValueError(f"Unsupported model {model_str!r}. Only 'EBM' is implemented.")
-    return ExplainableBoostingClassifier()
-
-
-def evaluate_model(
-    data,
-    nan,
-    model_str,
-    classification_str,
-    target="TDAH",
-    save=False,
-    seed=7,
-    test_size=0.33,
-    bin=False,
-    name=None,
-    roc_save_path=None,
-    pr_save_path=None,
-    bootstrap_iterations=0,
-    bootstrap_seed=None,
-):
-    """
-    Train EBM, evaluate metrics, and optionally save ROC/PR curves.
-
-    Returns ModelEvaluationResult.
-    """
-    train, test, train_adhd, test_adhd = treat_data(
-        data, nan, save=save, seed=seed, test_size=test_size, bin=bin, name=name
-    )
-
-    model = _create_model(model_str)
-    model.fit(train, train_adhd)
+    if model_str == 'EBM': # TODO otimizar hiperparametros NATAN
+        model = ExplainableBoostingClassifier() # TESTE HIPERPARÂMETRO
+    model.fit(train, trainADHD)
     predictions = model.predict(test)
 
-    metrics = compute_classification_metrics(test_adhd, predictions)
-    print(model_str + classification_str + " are:")
-    print_classification_metrics(metrics)
+    print(model_str + classification_str + 'are:')
+    
+    # Calcular métricas Métricas 
+    # TODO, check binary flag e calcular especificidade
+    precision, recall, Fscore, Suport = precision_recall_fscore_support(testADHD, predictions, average=None, pos_label=1)
 
-    roc_auc = plot_roc_curve(model, test, test_adhd, save_path=roc_save_path)
-    pr_auc = plot_pr_curve(model, test, test_adhd, save_path=pr_save_path)
-
-    bootstrap_stats = None
-    if bootstrap_iterations > 0:
-        bootstrap_stats = bootstrap_f1(
-            predictions, test_adhd, n_iterations=bootstrap_iterations, seed=bootstrap_seed
-        )
+    # TODO, Gerar matriz de confusão NATAN
+    tn, fp, fn, tp = confusion_matrix(testADHD, predictions).ravel()
+    print("         pos | neg")
+    print("pred_pos: %02d | %02d"% (tp, fp))
+    print("pred_neg: %02d | %02d"% (fn, tn))
+    
+    # TODO, melhorar tabelinha
+    accuracy = accuracy_score(testADHD, predictions)
+    print("Accuracy: %.2f" % (accuracy))
+    print("Support: positive - %d, negative - %d" % (Suport[1], Suport[0]))
+    print('PPV (Precision) | Sensibilidade (Recall) |  Especificidade (Specificity)  | F1')
+    print("      %.2f      |          %.2f          |              %.2f              | %.2f" %(precision[1], recall[1], recall[0], Fscore[1]))
+    
 
     model_global = model.explain_global()
-    model_local = model.explain_local(test, test_adhd)
-
-    return ModelEvaluationResult(
-        model_global=model_global,
-        model_local=model_local,
-        model=model,
-        train=train,
-        test=test,
-        predictions=predictions,
-        y_test=test_adhd,
-        y_train=train_adhd,
-        metrics=metrics,
-        roc_auc=roc_auc,
-        pr_auc=pr_auc,
-        bootstrap_stats=bootstrap_stats,
-    )
+    model_local = model.explain_local(test, testADHD)
+    
+    return model_global, model_local, model, test, predictions, testADHD
 
 
-def evaluate_models(
-    treated_data,
-    target="TDAH",
-    model="EBM",
-    save=False,
-    name=None,
-    binarize=False,
-    n_iterations=500,
-    seed=7,
-    test_size=0.33,
-    output_writer=None,
-):
-    """
-    Run evaluation for NaN=0 and NaN=-1 imputation strategies.
+# faz o bootstrap e retorna um array das métricas f1
+def bootstrap(predictions, testADHD, n_iterations=100, nan=0, OHE=True):
+    '''
+    does bootstrap and returns f1 metrics
+    '''
+    stats0 = list()
+    index = np.arange(len(predictions))        
+    for i in range(n_iterations):
+        indexBoot = np.random.choice(index, replace=True, size=len(predictions))
+        
+        #TODO  trocar métrica de acurácia 
+        f1 = f1_score(testADHD.to_numpy()[indexBoot], predictions[indexBoot], average=None)[1]
+        stats0.append(f1)
+    return stats0
 
-    Returns (result_nan0, result_nan_neg1) as ModelEvaluationResult tuples.
-    """
-    if binarize:
+
+
+
+# Roda a avaliação 
+def evaluate_models(treated_data,target="TDAH", model = 'EBM', save=False, name=None, binarize=False, n_iterations=500, printBoxPlot=True):
+    # model -> dummie #TODO adicionar a implementação p/ outro models
+
+    ADHD = treated_data[target]
+    if binarize== True:
         copy_treated_data = binarize_values(treated_data).copy()
+
     else:
         copy_treated_data = treated_data.copy()
 
-    def _paths(nan_val):
-        if output_writer is None:
-            return None, None
-        from output_paths import imputation_subdir
 
-        sub = imputation_subdir(output_writer.run_id, nan_val)
-        return sub / "roc_curve.png", sub / "pr_curve.png"
+    
 
-    roc0, pr0 = _paths(0)
-    result0 = evaluate_model(
-        copy_treated_data,
-        0,
-        model,
-        " with 0 as Nan ",
-        save=save,
-        bin=binarize,
-        name=name,
-        seed=seed,
-        test_size=test_size,
-        roc_save_path=str(roc0) if roc0 else None,
-        pr_save_path=str(pr0) if pr0 else None,
-        bootstrap_iterations=n_iterations,
-        bootstrap_seed=seed,
-    )
-    if output_writer is not None:
-        output_writer.register("R2-C3", "R2-C3/nan0/roc_curve.png")
-        output_writer.register("R2-C3", "R2-C3/nan0/pr_curve.png")
-    print("-" * 71)
+    ebm_global0, ebm_local0, ebm0, test0, predictions0, testADHD0 = evaluate_model(copy_treated_data, 0, model, ' with 0 as Nan ', save=save, bin= binarize, name = name)
+    if bootstrap:
+        stats0 = bootstrap(predictions0, testADHD0, n_iterations, nan=0, OHE = True)
+    print('-----------------------------------------------------------------------')
 
-    roc1, pr1 = _paths(-1)
-    result1 = evaluate_model(
-        copy_treated_data,
-        -1,
-        model,
-        " with -1 as Nan ",
-        save=save,
-        bin=binarize,
-        name=name,
-        seed=seed,
-        test_size=test_size,
-        roc_save_path=str(roc1) if roc1 else None,
-        pr_save_path=str(pr1) if pr1 else None,
-        bootstrap_iterations=n_iterations,
-        bootstrap_seed=seed,
-    )
-    if output_writer is not None:
-        output_writer.register("R2-C3", "R2-C3/nan-1/roc_curve.png")
-        output_writer.register("R2-C3", "R2-C3/nan-1/pr_curve.png")
-    print("-" * 71)
+    ebm_global1, ebm_local1, ebm1, test1, predictions1, testADHD1 = evaluate_model(copy_treated_data, -1, model, ' with -1 as Nan ',save=save, bin = binarize, name = name)
+    if bootstrap:
+        stats1 = bootstrap(predictions1, testADHD1, n_iterations, nan=-1, OHE = True)
+    
+    print('-----------------------------------------------------------------------')
 
-    return result0, result1
-
-
-# Backward-compatible bootstrap alias
-def bootstrap(predictions, test_adhd, n_iterations=100, nan=0, OHE=True):
-    return bootstrap_f1(predictions, test_adhd, n_iterations=n_iterations)
-
-
-# Backward-compatible OHEDatabase import path
-from preprocessing import OHEDatabase  # noqa: E402, F401
+ 
+    if False:
+        print("Boxplot entalhado da métrica F1")
+        df = pd.DataFrame([stats0, stats1, stats2]).transpose()
+        fig = plt.figure()
+        ax = fig.add_subplot(111)
+        ax.grid()
+        ax.boxplot(df, notch = True, labels=['Na = 0', 'Na=-1', 'Na=-1 Sem OHE'])
+    return  [ebm_global0, ebm_local0, ebm0, test0, stats0, [testADHD0.to_numpy(), predictions0]],\
+            [ebm_global1, ebm_local1, ebm1, test1, stats1, [testADHD1.to_numpy(), predictions1]],\
+          

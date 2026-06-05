@@ -69,12 +69,13 @@ MISSING_VALUES = [1111, "#VALOR", "#REF!", "nan"]
 
 ################# PATHS ######################
 
-_DEFAULT_DATAPATH = r"G:\Drives compartilhados\MED-DCC\Outros_Projetos\TDAH\\"
-_DEFAULT_NITIDA_FILE = "nitida24dez2020_preprocessed.xlsx"
-_DEFAULT_SNAP_ADHD_PATH = r"D:\OneDrive - Universidade Federal de Minas Gerais\01_pesquisa\TDAH\Base de Dados Eduardo\ADHD_SNAP.xlsx"
-_DEFAULT_TREATED_NITIDA_PATH = r"D:\OneDrive - Universidade Federal de Minas Gerais\01_pesquisa\TDAH\Base de Dados Eduardo\nitida_treated.csv"
-
 PROJECT_ROOT = Path(__file__).resolve().parent
+_DATA_DIR = PROJECT_ROOT / "data"
+
+_DEFAULT_DATAPATH = str(_DATA_DIR)
+_DEFAULT_NITIDA_FILE = "nitida24dez2020_preprocessed.xlsx"
+_DEFAULT_SNAP_ADHD_PATH = str(_DATA_DIR / "ADHD_SNAP.xlsx")
+_DEFAULT_TREATED_NITIDA_PATH = str(_DATA_DIR / "nitida_treated.csv")
 RESULTS = str(PROJECT_ROOT / "results")
 CSV = str(PROJECT_ROOT / "results" / "analisys")
 TREATED = str(PROJECT_ROOT / "results" / "treated")

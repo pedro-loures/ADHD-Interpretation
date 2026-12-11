@@ -1,1 +1,9 @@
-*.pdf
+# Local clinical data (Windows-style cwd-relative trees from seed_dev_data.py)
+G\:*
+D\:*
+
+results/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*_executed.ipynb
